@@ -1,0 +1,6 @@
+{
+  "name": "Cartel Inspection System",
+  "description": "Luxury branch inspection and performance management system for Cartel Coffee Roasters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
