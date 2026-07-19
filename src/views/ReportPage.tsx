@@ -9,7 +9,7 @@ import jsPDF from 'jspdf';
 export default function ReportPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { inspections } = useStore();
+  const { inspections, isLoadingInspections } = useStore();
   const [isGenerating, setIsGenerating] = useState(false);
   const [cachedPdfBlob, setCachedPdfBlob] = useState<Blob | null>(null);
   const [cachedPdf, setCachedPdf] = useState<jsPDF | null>(null);
@@ -74,6 +74,15 @@ export default function ReportPage() {
       isMounted = false;
     };
   }, [inspection]);
+
+  if (isLoadingInspections) {
+    return (
+      <div className="flex flex-col gap-8 h-full max-w-7xl mx-auto w-full items-center justify-center min-h-[60vh]">
+        <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
+        <div className="text-zinc-500 text-xs uppercase tracking-widest mt-4">Loading Report...</div>
+      </div>
+    );
+  }
 
   if (!inspection) {
     return (

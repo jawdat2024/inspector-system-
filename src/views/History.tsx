@@ -5,7 +5,7 @@ import { getScoreRating } from '../utils';
 import { Search, Filter, FileText, ChevronDown } from 'lucide-react';
 
 export default function History() {
-  const { inspections, currentUser } = useStore();
+  const { inspections, currentUser, isLoadingInspections } = useStore();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   
@@ -38,6 +38,15 @@ export default function History() {
     if (filterScore === 'Excellent') filtered = filtered.filter(i => (i.overallScore || 0) >= 90);
     else if (filterScore === 'Good') filtered = filtered.filter(i => (i.overallScore || 0) >= 80 && (i.overallScore || 0) < 90);
     else if (filterScore === 'Needs Improvement') filtered = filtered.filter(i => (i.overallScore || 0) < 80);
+  }
+
+  if (isLoadingInspections) {
+    return (
+      <div className="flex flex-col gap-8 h-full max-w-7xl mx-auto w-full items-center justify-center min-h-[60vh]">
+        <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
+        <div className="text-zinc-500 text-xs uppercase tracking-widest mt-4">Loading History...</div>
+      </div>
+    );
   }
 
   return (

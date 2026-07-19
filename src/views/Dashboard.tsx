@@ -8,7 +8,7 @@ import { ChevronDown } from 'lucide-react';
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { currentUser, inspections, clearHistory } = useStore();
+  const { currentUser, inspections, clearHistory, isLoadingInspections } = useStore();
 
   const [filterBranch, setFilterBranch] = useState('All');
   const [filterStatus, setFilterStatus] = useState('All');
@@ -33,6 +33,15 @@ export default function Dashboard() {
   const avgScore = filteredInspections.length > 0 
     ? (filteredInspections.reduce((sum, i) => sum + (i.overallScore || 0), 0) / filteredInspections.length).toFixed(1)
     : "0.0";
+
+  if (isLoadingInspections) {
+    return (
+      <div className="flex flex-col gap-8 h-full max-w-7xl mx-auto w-full items-center justify-center min-h-[60vh]">
+        <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
+        <div className="text-zinc-500 text-xs uppercase tracking-widest mt-4">Syncing with Firestore...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-8 h-full max-w-7xl mx-auto w-full">

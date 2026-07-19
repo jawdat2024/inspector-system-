@@ -3,8 +3,8 @@ import { Branch, User, InspectionSection } from './types';
 export const USERS: User[] = [
   { id: 'u2', name: 'Mariam', email: 'mariam.cartelcoffeeroasters@gmail.com', role: 'Director of Operations' },
   { id: 'u3', name: 'Ray', email: 'ray.abouraya@gmail.com', role: 'Customer Relations Manager' },
-  { id: 'u4', name: 'Jawdat', email: 'jawdatghannam29@gmail.com', role: 'OWNER' },
   { id: 'u6', name: 'MR NASSER', email: 'na.almaskri@gmail.com', role: 'OWNER' },
+
 ];
 
 export const BRANCHES: Branch[] = [

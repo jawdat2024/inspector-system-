@@ -177,9 +177,16 @@ export default function NewInspection() {
     }));
   };
 
-  const handleContinue = () => {
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
+
+  const handleContinue = async () => {
     if (!selectedBranch || !selectedInspector) return;
     
+    setIsSaving(true);
+    setSaveError(null);
+
     // Atomicity: Create the record in DB immediately upon passing initialization
     const score = calculateScore(sections);
     const newInspection: Inspection = {
@@ -198,12 +205,21 @@ export default function NewInspection() {
       ratingText: getScoreRating(score).text
     };
 
-    addInspection(newInspection);
-    setIsInitialized(true);
+    try {
+      await addInspection(newInspection);
+      setIsInitialized(true);
+    } catch (err: any) {
+      setSaveError(err.message || 'Failed to save inspection draft. Check your connection.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleSubmit = (status: InspectionStatus) => {
+  const handleSubmit = async (status: InspectionStatus) => {
     if (!selectedBranch || !selectedInspector) return;
+
+    setIsSaving(true);
+    setSaveError(null);
 
     const score = calculateScore(sections);
     const ratingText = getScoreRating(score).text;
@@ -224,8 +240,16 @@ export default function NewInspection() {
       ratingText
     };
 
-    updateInspection(updatedInspection);
-    navigate('/');
+    try {
+      await updateInspection(updatedInspection);
+      setSaveSuccess(true);
+      setTimeout(() => {
+        navigate('/');
+      }, 1500);
+    } catch (err: any) {
+      setSaveError(err.message || 'Failed to save inspection. Check your connection.');
+      setIsSaving(false);
+    }
   };
 
   if (!isInitialized) {
@@ -300,13 +324,19 @@ export default function NewInspection() {
               </div>
             </div>
 
+            {saveError && (
+              <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl text-sm mb-4">
+                {saveError}
+              </div>
+            )}
+            
             <button
               onClick={handleContinue}
-              disabled={!selectedInspectorId || !selectedBranchId}
+              disabled={!selectedInspectorId || !selectedBranchId || isSaving}
               className="w-full py-5 bg-white text-black text-xs uppercase tracking-[0.2em] font-bold rounded-xl hover:bg-zinc-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-4 flex items-center justify-center gap-2"
             >
-              Continue Inspection
-              <ChevronRight className="w-4 h-4" />
+              {isSaving ? 'Initializing...' : 'Continue Inspection'}
+              {!isSaving && <ChevronRight className="w-4 h-4" />}
             </button>
           </div>
         </motion.div>
@@ -455,15 +485,30 @@ export default function NewInspection() {
             </div>
           </div>
 
+          {saveError && (
+            <div className="mt-6 p-4 bg-red-500/10 border border-red-500/20 text-red-500 rounded-xl text-sm">
+              {saveError}
+            </div>
+          )}
+          
+          {saveSuccess && (
+            <div className="mt-6 p-4 bg-green-500/10 border border-green-500/20 text-green-500 rounded-xl text-sm flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5" />
+              Inspection saved successfully!
+            </div>
+          )}
+
           <div className="flex justify-between mt-8">
             <button
+              disabled={isSaving}
               onClick={() => handleSubmit('Draft')}
-              className="flex items-center gap-2 px-6 py-4 bg-[#111111] border border-white/5 rounded-[20px] hover:bg-white/10 transition-colors text-zinc-400 text-xs uppercase tracking-[0.2em] font-bold"
+              className="flex items-center gap-2 px-6 py-4 bg-[#111111] border border-white/5 rounded-[20px] hover:bg-white/10 transition-colors text-zinc-400 text-xs uppercase tracking-[0.2em] font-bold disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               Save Draft
             </button>
             <button
+              disabled={isSaving}
               onClick={() => {
                 if (activeSectionIdx < sections.length - 1) {
                   setActiveSectionIdx(prev => prev + 1);
@@ -471,9 +516,9 @@ export default function NewInspection() {
                   handleSubmit('Completed');
                 }
               }}
-              className="flex items-center gap-2 px-8 py-4 bg-white text-black text-xs uppercase tracking-[0.2em] font-bold rounded-[20px] hover:bg-zinc-200 transition-colors"
+              className="flex items-center gap-2 px-8 py-4 bg-white text-black text-xs uppercase tracking-[0.2em] font-bold rounded-[20px] hover:bg-zinc-200 transition-colors disabled:opacity-50"
             >
-              {activeSectionIdx < sections.length - 1 ? (
+              {isSaving ? 'Saving...' : activeSectionIdx < sections.length - 1 ? (
                 <>Next Section <ChevronRight className="w-4 h-4" /></>
               ) : (
                 'Submit Final Report'

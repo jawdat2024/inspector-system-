@@ -1,4 +1,4 @@
-export type Role = 'CEO' | 'Head of Operations' | 'Customer Relations Manager' | 'CCD' | 'Inspector' | 'Branch Supervisor';
+export type Role = 'CEO' | 'Head of Operations' | 'Customer Relations Manager' | 'CCD' | 'Inspector' | 'Branch Supervisor' | 'Director of Operations' | 'OWNER';
 
 export interface User {
   id: string;
