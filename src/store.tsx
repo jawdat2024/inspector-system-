@@ -2,13 +2,14 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Inspection } from './types';
 import { USERS, BRANCHES } from './data';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, serverTimestamp, orderBy, query } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, isFirebaseConfigured } from './firebase';
 
 interface StoreContextType {
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;
   inspections: Inspection[];
   isLoadingInspections: boolean;
+  firebaseError: string | null;
   addInspection: (inspection: Inspection) => Promise<void>;
   updateInspection: (inspection: Inspection) => Promise<void>;
   deleteInspection: (id: string) => Promise<void>;
@@ -25,6 +26,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const [inspections, setInspections] = useState<Inspection[]>([]);
   const [isLoadingInspections, setIsLoadingInspections] = useState<boolean>(true);
+  const [firebaseError, setFirebaseError] = useState<string | null>(null);
 
   useEffect(() => {
     if (currentUser) {
@@ -35,9 +37,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [currentUser]);
 
   useEffect(() => {
-    // We want all users (OWNER, Inspector, etc.) to see all inspections.
+    if (!isFirebaseConfigured || !db) {
+      setFirebaseError('Firebase configuration missing');
+      setIsLoadingInspections(false);
+      return;
+    }
+
+    let timeoutId: any;
+
+    if (isLoadingInspections) {
+      timeoutId = setTimeout(() => {
+        if (isLoadingInspections) {
+          setFirebaseError('Cannot connect to database — check your internet or Firebase setup');
+          setIsLoadingInspections(false);
+        }
+      }, 10000);
+    }
+
     const q = query(collection(db, 'inspections'), orderBy('createdAt', 'desc'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
+      clearTimeout(timeoutId);
+      setFirebaseError(null);
       const fetchedInspections: Inspection[] = snapshot.docs.map(doc => {
         const data = doc.data();
         return {
@@ -48,14 +68,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setInspections(fetchedInspections);
       setIsLoadingInspections(false);
     }, (error) => {
+      clearTimeout(timeoutId);
       console.error('Error fetching inspections from Firestore:', error);
+      setFirebaseError(error.message || 'Failed to connect to Firestore');
       setIsLoadingInspections(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      clearTimeout(timeoutId);
+      unsubscribe();
+    };
   }, []);
 
   const addInspection = async (inspection: Inspection) => {
+    if (!db) throw new Error('Firebase configuration missing');
     try {
       await setDoc(doc(db, 'inspections', inspection.id), {
         ...inspection,
@@ -68,10 +94,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
   
   const updateInspection = async (updated: Inspection) => {
+    if (!db) throw new Error('Firebase configuration missing');
     try {
-      // For update, we could update the updatedAt timestamp, or just setDoc with merge.
-      // Assuming setDoc overwrites and keeps createdAt if we don't pass it, actually setDoc will overwrite completely if merge is not true.
-      // Let's use merge: true to avoid overwriting serverTimestamp if we don't pass it back
       await setDoc(doc(db, 'inspections', updated.id), {
         ...updated,
         updatedAt: serverTimestamp()
@@ -83,6 +107,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteInspection = async (id: string) => {
+    if (!db) throw new Error('Firebase configuration missing');
     try {
       await deleteDoc(doc(db, 'inspections', id));
     } catch (error) {
@@ -92,8 +117,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const clearHistory = async () => {
-    // Note: clearHistory shouldn't typically delete from cloud unless authorized, but matching existing function:
-    // To delete all, we'd iterate over `inspections` and deleteDoc.
+    if (!db) throw new Error('Firebase configuration missing');
     try {
       const deletePromises = inspections.map(i => deleteDoc(doc(db, 'inspections', i.id)));
       await Promise.all(deletePromises);
@@ -104,7 +128,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <StoreContext.Provider value={{ currentUser, setCurrentUser, inspections, isLoadingInspections, addInspection, updateInspection, deleteInspection, clearHistory }}>
+    <StoreContext.Provider value={{ currentUser, setCurrentUser, inspections, isLoadingInspections, firebaseError, addInspection, updateInspection, deleteInspection, clearHistory }}>
       {children}
     </StoreContext.Provider>
   );

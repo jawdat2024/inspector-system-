@@ -181,10 +181,9 @@ export default function NewInspection() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
 
-  const handleContinue = async () => {
+  const handleContinue = () => {
     if (!selectedBranch || !selectedInspector) return;
     
-    setIsSaving(true);
     setSaveError(null);
 
     // Atomicity: Create the record in DB immediately upon passing initialization
@@ -205,14 +204,11 @@ export default function NewInspection() {
       ratingText: getScoreRating(score).text
     };
 
-    try {
-      await addInspection(newInspection);
-      setIsInitialized(true);
-    } catch (err: any) {
-      setSaveError(err.message || 'Failed to save inspection draft. Check your connection.');
-    } finally {
-      setIsSaving(false);
-    }
+    setIsInitialized(true);
+
+    addInspection(newInspection).catch((err: any) => {
+      setSaveError(err.message || 'Failed to save initial draft to cloud. Your data is safe locally — click "Save Draft" below to retry when your connection improves.');
+    });
   };
 
   const handleSubmit = async (status: InspectionStatus) => {
@@ -332,11 +328,11 @@ export default function NewInspection() {
             
             <button
               onClick={handleContinue}
-              disabled={!selectedInspectorId || !selectedBranchId || isSaving}
+              disabled={!selectedInspectorId || !selectedBranchId}
               className="w-full py-5 bg-white text-black text-xs uppercase tracking-[0.2em] font-bold rounded-xl hover:bg-zinc-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-4 flex items-center justify-center gap-2"
             >
-              {isSaving ? 'Initializing...' : 'Continue Inspection'}
-              {!isSaving && <ChevronRight className="w-4 h-4" />}
+              Continue Inspection
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </motion.div>

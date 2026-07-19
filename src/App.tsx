@@ -10,10 +10,24 @@ import Analytics from './views/Analytics';
 import ReportPage from './views/ReportPage';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
-  const { currentUser } = useStore();
+  const { currentUser, firebaseError } = useStore();
   if (!currentUser) return <Navigate to="/login" replace />;
   return (
     <div className="min-h-screen bg-black text-white flex flex-col font-sans">
+      {firebaseError && (
+        <div className="bg-red-500/20 border-b border-red-500/30 text-red-400 px-4 py-3 flex items-center justify-between">
+          <div className="text-sm">
+            <span className="font-bold mr-2">Database Error:</span>
+            {firebaseError}
+          </div>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="text-xs bg-red-500/20 hover:bg-red-500/30 px-3 py-1.5 rounded transition-colors"
+          >
+            Retry Connection
+          </button>
+        </div>
+      )}
       <main className="flex-1 p-8">
         {children}
       </main>
