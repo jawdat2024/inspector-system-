@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../store';
 import { USERS } from '../data';
 
 export default function Login() {
   const { setCurrentUser } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+
+  const from = location.state?.from || '/';
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,7 +21,7 @@ export default function Login() {
       const user = USERS.find(u => u.email && u.email.toLowerCase() === email.toLowerCase());
       if (user) {
         setCurrentUser(user);
-        navigate('/');
+        navigate(from);
         return;
       }
     }

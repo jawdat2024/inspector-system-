@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { StoreProvider, useStore } from './store';
 import Dashboard from './views/Dashboard';
 import Login from './views/Login';
@@ -11,7 +11,8 @@ import ReportPage from './views/ReportPage';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { currentUser, firebaseError } = useStore();
-  if (!currentUser) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  if (!currentUser) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return (
     <div className="min-h-screen bg-black text-white flex flex-col font-sans">
       {firebaseError && (

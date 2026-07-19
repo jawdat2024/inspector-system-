@@ -162,6 +162,8 @@ export default function ReportPage() {
     if (isGenerating) return;
     
     const filename = `Inspection_${inspection.branchName.replace(/\s+/g, '_')}_${inspection.date}.pdf`;
+    const shareTitle = `Cartel Inspection Report — ${inspection.branchName} — ${inspection.date}`;
+    const shareText = `Branch: ${inspection.branchName}\nInspector: ${inspection.inspectorName}\nScore: ${inspection.overallScore}%\n\nView Report: ${window.location.href}`;
     
     let fileToShare: File | null = null;
     if (cachedPdfBlob) {
@@ -174,21 +176,39 @@ export default function ReportPage() {
       try {
         await navigator.share({
           files: [fileToShare],
-          title: `Inspection Report - ${inspection.branchName}`,
-          text: `Inspection Report for ${inspection.branchName} (${inspection.date})`,
+          title: shareTitle,
+          text: shareText,
         });
-        return;
-      } catch (error) {
+        return; // Success sharing file
+      } catch (error: any) {
+        if (error.name === 'AbortError') return; // User cancelled
         console.error('Error sharing file:', error);
+        // Fallthrough to link share if file share fails
       }
     }
     
+    // Fallback 1: Share Link via Web Share API
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+        });
+        return; // Success sharing link
+      } catch (error: any) {
+        if (error.name === 'AbortError') return; // User cancelled
+        console.error('Error sharing link:', error);
+        // Fallthrough to clipboard copy
+      }
+    }
+
+    // Fallback 2: Copy to Clipboard
     try {
       await navigator.clipboard.writeText(window.location.href);
       alert('Report link copied to clipboard!');
     } catch (error) {
       console.error('Error copying to clipboard:', error);
-      handleDownload();
+      alert('Unable to copy link to clipboard.');
     }
   };
 
